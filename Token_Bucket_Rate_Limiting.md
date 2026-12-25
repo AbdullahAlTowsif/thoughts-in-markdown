@@ -40,25 +40,45 @@ Fixed Window এবং Sliding Window-এর limitation গুলো Token Bucke
 
 ---
 
-## 3. Visual Example
+## 3. Visual Example (Detailed Version)
 
-ধরুন:
+**Settings:**
 - Capacity = 10 tokens
-- Refill Rate = 2 tokens/second
+- Refill Rate = 2 tokens per second
 
-```
-Time     Tokens in Bucket     Request          Decision
--------------------------------------------------------
-0.0s     10                   Req 1            Allowed (9 left)
-0.1s     9                    Req 2-9          Allowed (1 left)
-0.2s     1                    Req 10           Allowed (0 left)
-0.3s     0                    Req 11           Rejected
-1.0s     2 (refilled)         Req 12           Allowed (1 left)
-1.5s     2 + 1 = 3            -                -
-```
+| Time   | Tokens in Bucket | Request     | Action / Explanation                                      |
+|--------|------------------|-------------|-----------------------------------------------------------|
+| 0.0s   | 10               | -           | Bucket is full at the start                               |
+| 0.0s   | 10 → 9           | Req 1      | Allowed (1 token consumed)                                |
+| 0.0s   | 9 → 8            | Req 2      | Allowed                                                   |
+| 0.0s   | 8 → 7            | Req 3      | Allowed                                                   |
+| 0.0s   | 7 → 6            | Req 4      | Allowed                                                   |
+| 0.0s   | 6 → 5            | Req 5      | Allowed                                                   |
+| 0.0s   | 5 → 4            | Req 6      | Allowed                                                   |
+| 0.0s   | 4 → 3            | Req 7      | Allowed                                                   |
+| 0.0s   | 3 → 2            | Req 8      | Allowed                                                   |
+| 0.0s   | 2 → 1            | Req 9      | Allowed                                                   |
+| 0.0s   | 1 → 0            | Req 10     | Allowed (Bucket becomes empty)                            |
+| 0.1s   | 0                | Req 11     | **Rejected** (No tokens left)                             |
+| 0.5s   | 1                | -           | 0.5 second passed → 0.5 × 2 = **1 token** refilled        |
+| 1.0s   | 2                | -           | Another 0.5s passed → +1 token → Total **2 tokens**       |
+| 1.0s   | 2 → 1            | Req 12     | Allowed (1 token consumed)                                |
+| 1.5s   | 2                | -           | 0.5s passed → +1 token → Total **2 tokens**               |
+| 2.0s   | 3                | -           | Continuously refilling                                    |
+| 2.5s   | 4                | -           |                                                           |
+| 3.0s   | 5                | -           |                                                           |
+| 3.5s   | 6                | -           |                                                           |
+| 4.0s   | 7                | -           |                                                           |
+| 4.5s   | 8                | -           |                                                           |
+| 5.0s   | 9                | -           |                                                           |
+| 5.5s   | 10               | -           | Bucket is full again (capped at Capacity = 10)            |
 
-→ শুরুতে **burst** করা যায় (১০টা request একসাথে)।  
-→ এরপর শুধু refill rate অনুযায়ী request করা যায়।
+### Key Observations:
+
+- শুরুতে **burst** করা যায় (Capacity পর্যন্ত একসাথে অনেক request Allowed হয়)।
+- Bucket খালি হয়ে গেলে নতুন request **Reject** হয়।
+- সময়ের সাথে সাথে token আবার জমা হয় (Refill Rate = 2 tokens/sec)।
+- Bucket কখনোই Capacity-এর বেশি token রাখে না।
 
 ---
 
